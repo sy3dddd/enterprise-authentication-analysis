@@ -75,4 +75,41 @@ SELECT
 	) AS missing_logon_pct
 
 FROM authentication_logs;
+
+-- Assess overlapping missing authentication and logon
+-- information to determine overall event completeness.
+
+SELECT
+	COUNT(*) AS total_events,
+	COUNT(*) FILTER (
+		WHERE authentication_type = '?'
+		AND logon_type = '?'
+	) AS missing_both,
+
+	COUNT(*) FILTER (
+		WHERE authentication_type = '?'
+		OR logon_type = '?'
+	) AS missing_either,
+
+	COUNT(*) FILTER (
+		WHERE authentication_type <> '?'
+		AND logon_type <> '?'
+	) AS complete_records,
+
+	ROUND(
+		COUNT(*) FILTER (
+			WHERE authentication_type = '?'
+			OR logon_type = '?'
+		) * 100.0 / COUNT(*),
+		2
+	) AS incomplete_pct,
+
+	ROUND(
+		COUNT(*) FILTER (
+			WHERE authentication_type <> '?'
+			AND logon_type <> '?'
+		) * 100.0 / COUNT(*),
+		2
+	) AS complete_pct
+FROM authentication_logs;
 		
