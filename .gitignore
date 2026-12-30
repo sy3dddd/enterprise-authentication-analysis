@@ -1,0 +1,34 @@
+# Raw and processed datasets
+01_raw_data/
+02_processed_data/
+
+# Large data files
+*.gz
+*.zip
+*.csv
+*.tsv
+*.txt
+*.parquet
+
+# Database backups
+*.backup
+*.dump
+
+# Credentials and environment variables
+.env
+.env.*
+*.pem
+*.key
+.pgpass
+pgpass.conf
+
+# Windows system files
+Thumbs.db
+Desktop.ini
+
+# macOS system files
+.DS_Store
+
+# Temporary files
+*.tmp
+*.log
