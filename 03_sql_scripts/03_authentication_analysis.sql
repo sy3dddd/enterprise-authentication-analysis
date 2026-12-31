@@ -60,4 +60,110 @@ GROUP BY source_user
 ORDER BY failed_attempts DESC
 LIMIT 10;
 	
-	
+-- Identify source accounts meeting or exceeding
+-- an exploratory threshold of 200 authentication
+-- failures for further security review.
+
+SELECT
+	source_user,
+	COUNT(*) as failed_attempts
+FROM authentication_logs
+WHERE result = 'Fail'
+GROUP BY source_user
+HAVING COUNT(*) >= 200
+ORDER BY failed_attempts DESC;
+
+-- Calculate combined authentication failures
+-- among accounts meeting the investigation threshold.
+
+SELECT SUM(failed_attempts) AS total_failures
+FROM (
+    SELECT
+        source_user,
+        COUNT(*) AS failed_attempts
+    FROM authentication_logs
+    WHERE result = 'Fail'
+    GROUP BY source_user
+    HAVING COUNT(*) >= 200
+) AS qualifying_accounts;
+
+-- Calculate account-level authentication failure rates
+-- to support risk-based investigation prioritization.
+
+SELECT
+	source_user,
+	COUNT(*) AS total_events,
+
+	COUNT(*) FILTER (
+		WHERE result = 'Success'
+	) AS successful_events,
+
+	COUNT(*) FILTER (
+		WHERE result = 'Fail'
+	) AS failed_events,
+
+	ROUND(
+		COUNT(*) FILTER (
+			WHERE result = 'Fail'
+		) * 100.0 / COUNT(*),
+		2) AS failure_rate 
+
+	FROM authentication_logs
+	GROUP BY source_user
+	HAVING COUNT(*) FILTER (
+		WHERE result = 'Fail'
+	) >= 200
+	ORDER BY failure_rate DESC;
+
+-- Investigate the distribution of failed authentication
+-- events across source computers for U22@DOM1.
+
+SELECT
+	source_computer,
+	COUNT(*) AS failed_attempts
+FROM authentication_logs
+WHERE source_user = 'U22@DOM1'
+AND result = 'Fail'
+GROUP BY source_computer;
+
+-- Investigate destination computers associated
+-- with failed authentication events for U22@DOM1.
+
+SELECT
+	destination_computer,
+	COUNT(*) AS failed_attempts
+FROM authentication_logs
+WHERE source_user = 'U22@DOM1'
+AND result = 'Fail'
+GROUP BY destination_computer
+ORDER BY failed_attempts DESC;
+
+-- Analyze failed authentication activity in five-minute
+-- intervals to identify unusual concentrations of failures.
+
+SELECT
+	event_time / 300 AS time_window,
+	COUNT(*) AS failed_attempts
+FROM authentication_logs
+WHERE source_user = 'U22@DOM1'
+AND result = 'Fail'
+GROUP BY event_time / 300 
+ORDER BY failed_attempts DESC;
+
+-- Classify source accounts by authentication failure
+-- volume to prioritize further security investigations.
+
+SELECT
+	source_user,
+	COUNT(*) AS failed_attempts,
+	CASE 
+		WHEN COUNT(*) >= 1000 THEN 'Critical'
+		WHEN COUNT(*) >= 500 THEN 'High'
+		WHEN COUNT(*) >= 200 THEN 'Medium'
+		WHEN COUNT(*) >= 100 THEN 'Low'
+	END AS investigation_priority 
+FROM authentication_logs
+WHERE result = 'Fail'
+GROUP BY source_user
+HAVING COUNT(*) >= 100
+ORDER BY failed_attempts DESC;
